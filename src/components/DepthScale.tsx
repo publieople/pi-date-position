@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { dateRangeDays } from '../lib/date';
 import { formatDepth, formatNumber, formatPercent } from '../lib/format';
+import { depthRulerHeight, layoutDepthMarkers } from '../lib/scaleLayout';
 import type { Reading, SlotId } from '../lib/types';
 
 interface DepthScaleProps {
@@ -29,6 +31,15 @@ export function DepthScale({ readings, selectedSlot, depth, loading, missing, on
   const position = selected?.position ?? null;
   const gap = position === null ? null : depth - position;
   const total = dateRangeDays() * 6;
+
+  const markers = useMemo(
+    () =>
+      layoutDepthMarkers(
+        readings.map((reading) => ({ slot: reading.slot, position: reading.position ?? 0 })),
+      ),
+    [readings],
+  );
+  const laneCount = markers.reduce((max, marker) => Math.max(max, marker.lane + 1), 1);
 
   return (
     <section id="scale" className="section section--scale" aria-labelledby="scale-title" data-reveal>
@@ -64,7 +75,7 @@ export function DepthScale({ readings, selectedSlot, depth, loading, missing, on
           </div>
         </div>
 
-        <div className="depth-ruler" role="group" aria-label="六个写法的位次对数刻度">
+        <div className="depth-ruler" style={{ height: depthRulerHeight(laneCount) + 'px' }}>
           <div className="depth-ruler__surface">
             <div className="depth-ruler__axis" aria-hidden="true" />
             {TICKS.map((tick) => (
@@ -73,17 +84,17 @@ export function DepthScale({ readings, selectedSlot, depth, loading, missing, on
                 <span className="depth-ruler__tick-label mono">{tick.label}</span>
               </span>
             ))}
-            {readings.map((reading, index) => {
-              if (reading.position === null) {
+            {markers.map((marker) => {
+              const reading = readings.find((item) => item.slot === marker.slot);
+              if (!reading || reading.position === null) {
                 return null;
               }
-              const left = percentFor(Math.log10(reading.position));
               return (
                 <button
-                  key={reading.slot}
+                  key={marker.slot}
                   type="button"
-                  className={'depth-ruler__marker' + (reading.slot === selectedSlot ? ' is-active' : '')}
-                  style={{ left: left, bottom: 30 + (index % 3) * 28 + 'px' }}
+                  className={'depth-ruler__marker' + (marker.slot === selectedSlot ? ' is-active' : '') + ' is-align-' + marker.align}
+                  style={{ left: marker.percent + '%', bottom: 30 + marker.lane * 28 + 'px' }}
                   onClick={() => onSelect(reading.slot)}
                   aria-label={reading.label + '，第 ' + formatNumber(reading.position) + ' 位'}
                 >

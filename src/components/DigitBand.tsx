@@ -27,12 +27,32 @@ export function DigitBand({ reading, depth }: DigitBandProps) {
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const verifyRequest = useRef(0);
+  const verifyController = useRef<AbortController | null>(null);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      verifyController.current?.abort();
+      verifyController.current = null;
+      if (copyTimer.current !== null) {
+        window.clearTimeout(copyTimer.current);
+        copyTimer.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     verifyRequest.current += 1;
+    verifyController.current?.abort();
+    verifyController.current = null;
+    setVerifying(false);
     setVerify(null);
     setVerifyError(null);
     setCopied(false);
+    if (copyTimer.current !== null) {
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = null;
+    }
     if (position === null) {
       setWindowData(null);
       setLoading(false);
@@ -67,20 +87,25 @@ export function DigitBand({ reading, depth }: DigitBandProps) {
     if (position === null || !encoded) {
       return;
     }
+    verifyController.current?.abort();
+    const controller = new AbortController();
+    verifyController.current = controller;
     const request = verifyRequest.current + 1;
     verifyRequest.current = request;
     setVerifying(true);
     setVerifyError(null);
     try {
-      const result = await verifyAt(position, encoded);
-      if (verifyRequest.current === request) {
+      const result = await verifyAt(position, encoded, controller.signal);
+      if (verifyRequest.current === request && !controller.signal.aborted) {
         setVerify(result);
         setVerifying(false);
+        verifyController.current = null;
       }
     } catch (nextError) {
-      if (verifyRequest.current === request) {
+      if (verifyRequest.current === request && !controller.signal.aborted) {
         setVerifyError(messageFor(nextError));
         setVerifying(false);
+        verifyController.current = null;
       }
     }
   }
@@ -92,7 +117,13 @@ export function DigitBand({ reading, depth }: DigitBandProps) {
     const ok = await copyText(text);
     if (ok) {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copyTimer.current !== null) {
+        window.clearTimeout(copyTimer.current);
+      }
+      copyTimer.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimer.current = null;
+      }, 1800);
     }
   }
 

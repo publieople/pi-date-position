@@ -289,6 +289,7 @@ export default function App() {
         reading={reading}
         slot={slot}
         depth={depth}
+        theme={theme}
         onClose={() => setShareOpen(false)}
       />
     </>

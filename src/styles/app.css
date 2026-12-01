@@ -964,6 +964,30 @@
   color: var(--vermilion);
 }
 
+.depth-ruler__marker.is-align-left .depth-ruler__name {
+  left: 0;
+  transform: none;
+  text-align: left;
+}
+
+.depth-ruler__marker.is-align-right .depth-ruler__name {
+  left: auto;
+  right: 0;
+  transform: none;
+  text-align: right;
+}
+
+.depth-ruler__marker.is-align-left .depth-ruler__tooltip {
+  left: 0;
+  transform: translate(0, -4px);
+}
+
+.depth-ruler__marker.is-align-right .depth-ruler__tooltip {
+  left: auto;
+  right: 0;
+  transform: translate(0, -4px);
+}
+
 .depth-ruler__dot {
   display: block;
   width: 11px;
@@ -1193,27 +1217,27 @@
 
 .atlas-cell[data-level="1"],
 .atlas-legend__swatch[data-level="1"] {
-  background: color-mix(in srgb, var(--vermilion) 10%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 18%, var(--paper));
 }
 
 .atlas-cell[data-level="2"],
 .atlas-legend__swatch[data-level="2"] {
-  background: color-mix(in srgb, var(--vermilion) 20%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 28%, var(--paper));
 }
 
 .atlas-cell[data-level="3"],
 .atlas-legend__swatch[data-level="3"] {
-  background: color-mix(in srgb, var(--vermilion) 31%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 37%, var(--paper));
 }
 
 .atlas-cell[data-level="4"],
 .atlas-legend__swatch[data-level="4"] {
-  background: color-mix(in srgb, var(--vermilion) 42%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 46%, var(--paper));
 }
 
 .atlas-cell[data-level="5"],
 .atlas-legend__swatch[data-level="5"] {
-  background: color-mix(in srgb, var(--vermilion) 53%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 55%, var(--paper));
 }
 
 .atlas-cell[data-level="6"],
@@ -1223,12 +1247,12 @@
 
 .atlas-cell[data-level="7"],
 .atlas-legend__swatch[data-level="7"] {
-  background: color-mix(in srgb, var(--vermilion) 74%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 73%, var(--paper));
 }
 
 .atlas-cell[data-level="8"],
 .atlas-legend__swatch[data-level="8"] {
-  background: color-mix(in srgb, var(--vermilion) 84%, var(--paper));
+  background: color-mix(in srgb, var(--vermilion) 83%, var(--paper));
 }
 
 .atlas-cell[data-level="9"],

@@ -7,7 +7,7 @@ import { getWindow } from '../lib/digits';
 import { formatNumber } from '../lib/format';
 import { downloadPoster } from '../lib/poster';
 import { pageTitle, shareText, shareUrl } from '../lib/share';
-import { getInitialTheme } from '../lib/theme';
+import type { Theme } from '../lib/theme';
 import type { DateParts, Reading, SlotId } from '../lib/types';
 
 interface ShareDialogProps {
@@ -16,10 +16,11 @@ interface ShareDialogProps {
   reading: Reading | null;
   slot: SlotId;
   depth: number;
+  theme: Theme;
   onClose: () => void;
 }
 
-export function ShareDialog({ open, date, reading, slot, depth, onClose }: ShareDialogProps) {
+export function ShareDialog({ open, date, reading, slot, depth, theme, onClose }: ShareDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState('');
   const [posterBusy, setPosterBusy] = useState(false);
@@ -85,20 +86,18 @@ export function ShareDialog({ open, date, reading, slot, depth, onClose }: Share
       setMessage('正在读取这一天的答案，请稍后再试。');
       return;
     }
-    if (reading.position === null) {
-      setMessage('这个读数没有位次，海报只能展示「未出现」。');
-      return;
-    }
     setPosterBusy(true);
     setMessage('');
     let digits: string | null = null;
     let start: number | null = null;
-    try {
-      const range = await getWindow(reading.position, reading.encoded.length);
-      digits = range.digits;
-      start = range.start;
-    } catch (error) {
-      void error;
+    if (reading.position !== null) {
+      try {
+        const range = await getWindow(reading.position, reading.encoded.length);
+        digits = range.digits;
+        start = range.start;
+      } catch (error) {
+        void error;
+      }
     }
     try {
       await downloadPoster({
@@ -107,7 +106,7 @@ export function ShareDialog({ open, date, reading, slot, depth, onClose }: Share
         digits: digits,
         start: start,
         url: url,
-        theme: getInitialTheme(),
+        theme: theme,
       });
       setMessage('海报已生成，请在下载文件夹查看。');
     } catch (error) {
@@ -175,7 +174,7 @@ export function ShareDialog({ open, date, reading, slot, depth, onClose }: Share
             className="button button--primary"
             type="button"
             onClick={handlePoster}
-            disabled={posterBusy || !reading || reading.position === null}
+            disabled={posterBusy || !reading}
           >
             {posterBusy ? '生成中…' : '下载 3:4 海报'}
           </button>
@@ -186,7 +185,7 @@ export function ShareDialog({ open, date, reading, slot, depth, onClose }: Share
             {message}
           </p>
         ) : null}
-        <p className="share-dialog__hint">海报 1080 × 1350，随当前主题生成；数字带取数失败时，海报会退回只展示目标数字。</p>
+        <p className="share-dialog__hint">海报 1080 × 1440（3:4），随当前主题生成；未出现或离线时仍可生成。</p>
       </div>
     </dialog>
   );

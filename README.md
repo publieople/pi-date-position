@@ -98,7 +98,7 @@ URL 参数：
 ?date=2026-10-18&slot=yyyyMMdd
 ```
 
-`slot` 可选 `yyyyMMdd`、`mmDd`、`ddMm`、`yyMMdd`、`mmDdYyyy`、`ddMmYyyy`。只带 `date` 时使用默认写法；参数会通过 `history.replaceState` 同步，便于分享某一天。分享弹窗可以复制链接、复制摘要、调用系统分享，或生成 1080 × 1350 的 PNG 海报（跟随当前主题）。
+`slot` 可选 `yyyyMMdd`、`mmDd`、`ddMm`、`yyMMdd`、`mmDdYyyy`、`ddMmYyyy`。只带 `date` 时使用默认写法；参数会通过 `history.replaceState` 同步，便于分享某一天。未固定日期时只同步 `slot`，不会把「今天」写死进链接，刷新后仍会跟随当天。分享弹窗可以复制链接、复制摘要、调用系统分享，或生成 1080 × 1440（3:4）的 PNG 海报（跟随当前主题，未出现的读数也能生成）。
 
 ## 设计说明
 
@@ -146,8 +146,9 @@ src/
   App.tsx                 # 状态、键盘、URL 同步、分享
   components/             # Hero / 六种写法 / 数字带 / 深度尺 / 年图集 / 方法 / 分享
   lib/                    # 答案表、π 数字、日期、格式化、海报、主题
+                          # atlas.ts 单写法分档，scaleLayout.ts 深度尺分层
   styles/                 # tokens / base / app
-  test/                   # date / digits / format / answers
+  test/                   # date / digits / format / answers / atlas / params / poster / scaleLayout
 public/
   answers/                # 201 个年份文件 + manifest
   pi-1m.txt               # 前 100 万位 π

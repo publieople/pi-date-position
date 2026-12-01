@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { IconArrowLeft, IconArrowRight, IconRefresh } from './Icons';
 import { loadYear } from '../lib/answers';
+import { buildAtlasStats } from '../lib/atlas';
 import {
   addDays,
   addMonths,
@@ -122,50 +123,46 @@ export function YearAtlas({ date, slot, onSelectDate, onSelectSlot }: YearAtlasP
     return () => window.clearTimeout(timer);
   }, [data, year]);
 
-  const stats = useMemo(() => {
-    if (!data) {
-      return null;
-    }
-    let max = 0;
-    let missing = 0;
-    const positions: number[] = [];
-    data.days.forEach((row) => {
-      row.forEach((cell) => {
-        if (cell === null) {
-          missing += 1;
-        } else {
-          positions.push(cell[0]);
-          if (cell[0] > max) {
-            max = cell[0];
-          }
-        }
-      });
-    });
-    positions.sort((a, b) => a - b);
-    const levelByPosition = new Map<number, number>();
-    positions.forEach((position, index) => {
-      const level = 1 + Math.round((index / Math.max(1, positions.length - 1)) * 8);
-      if (!levelByPosition.has(position)) {
-        levelByPosition.set(position, level);
-      }
-    });
-    return {
-      max: max,
-      missing: missing,
-      total: daysInYear(year) * 6,
-      levelFor: (position: number | null) => (position === null ? 0 : levelByPosition.get(position) ?? 1),
-    };
-  }, [data, year]);
+  const stats = useMemo(() => (data ? buildAtlasStats(data, slotIndex(slot)) : null), [data, slot]);
+
+  const tooltipPad = 96;
 
   function showHover(button: HTMLButtonElement, info: Omit<HoverInfo, 'x' | 'y'>) {
     const rect = button.getBoundingClientRect();
+    const x = Math.max(tooltipPad, Math.min(window.innerWidth - tooltipPad, rect.left + rect.width / 2));
+    const y = Math.max(56, rect.top - 10);
     setHover({
       key: info.key,
       date: info.date,
       position: info.position,
       count: info.count,
-      x: rect.left + rect.width / 2,
-      y: rect.top - 10,
+      x: x,
+      y: y,
+    });
+  }
+
+  useEffect(() => {
+    if (!hover) {
+      return;
+    }
+    const dismiss = () => setHover(null);
+    const scroller = document.querySelector('.atlas__scroll');
+    window.addEventListener('scroll', dismiss, { passive: true, capture: true });
+    window.addEventListener('resize', dismiss);
+    scroller?.addEventListener('scroll', dismiss, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+      scroller?.removeEventListener('scroll', dismiss);
+    };
+  }, [hover]);
+
+  function handleCellSelect(next: DateParts) {
+    onSelectDate(next);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('today')?.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
     });
   }
 
@@ -293,7 +290,7 @@ export function YearAtlas({ date, slot, onSelectDate, onSelectSlot }: YearAtlasP
                 <span>
                   缺失 <strong className="mono">{formatNumber(stats.missing)}</strong> / {formatNumber(stats.total)}
                 </span>
-                <span>{daysInYear(activeYear)} 天</span>
+                <span>{SLOT_META[slotIndex(slot)]?.label ?? ''} · {daysInYear(activeYear)} 天</span>
               </>
             ) : (
               <span>{loading ? '正在读取 ' + year + ' 年…' : '等待数据'}</span>
@@ -373,7 +370,7 @@ export function YearAtlas({ date, slot, onSelectDate, onSelectSlot }: YearAtlasP
                         aria-label={ariaLabel}
                         aria-selected={isSelected}
                         disabled={!ready}
-                        onClick={() => onSelectDate(cellDate)}
+                        onClick={() => handleCellSelect(cellDate)}
                         onMouseEnter={(event) =>
                           showHover(event.currentTarget, {
                             key: key,
@@ -408,14 +405,16 @@ export function YearAtlas({ date, slot, onSelectDate, onSelectSlot }: YearAtlasP
 
         <div className="atlas__footer">
           <div className="atlas-legend" aria-label="颜色图例：越深位次越深">
+            <span className="atlas-legend__swatch" data-level="0" aria-hidden="true" />
+            <span className="atlas-legend__label">未出现</span>
             <span className="atlas-legend__label">浅</span>
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => (
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => (
               <span className="atlas-legend__swatch" data-level={level} key={level} aria-hidden="true" />
             ))}
             <span className="atlas-legend__label">深</span>
           </div>
           <p className="atlas__hint">
-            颜色按当年位次的相对分位分档（越深越靠后）；方向键移动，Home / End 到月初 / 月末。切到其他年份会自动预取相邻年份。
+            颜色按本写法当年位次的相对分位分档（越深越靠后），斜纹表示该写法当年未出现；方向键移动，Home / End 到月初 / 月末。切到其他年份会自动预取相邻年份。
           </p>
         </div>
 
